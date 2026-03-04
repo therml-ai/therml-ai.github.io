@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TherML — Thermal-Fluids Machine Learning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300;1,9..144,700&family=Epilogue:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #05080d;
+      --surface: #0c1018;
+      --surface2: #111820;
+      --border: #1a2230;
+      --border2: #243040;
+      --accent: #00c2ff;
+      --accent2: #ff6b35;
+      --accent3: #7fff6e;
+      --text: #8899aa;
+      --text2: #aabbcc;
+      --bright: #ddeeff;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --font-serif: 'Fraunces', serif;
+      --font-sans: 'Epilogue', sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font-mono); font-size: 13px; line-height: 1.75; overflow-x: hidden; }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: radial-gradient(1px 1px at 20% 30%, rgba(0,194,255,0.15) 0%, transparent 100%), radial-gradient(1px 1px at 80% 10%, rgba(0,194,255,0.1) 0%, transparent 100%), radial-gradient(1px 1px at 50% 70%, rgba(0,194,255,0.08) 0%, transparent 100%);
+      pointer-events: none; z-index: 0;
+    }
+    .blobs { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .blob { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.07; animation: bdrift ease-in-out infinite alternate; }
+    .b1 { width: 600px; height: 600px; background: var(--accent); top: -15%; left: -10%; animation-duration: 28s; }
+    .b2 { width: 400px; height: 400px; background: var(--accent2); bottom: -10%; right: -5%; animation-duration: 22s; animation-delay: -8s; }
+    .b3 { width: 300px; height: 300px; background: var(--accent3); top: 50%; left: 40%; animation-duration: 35s; animation-delay: -15s; opacity: 0.04; }
+    @keyframes bdrift { from { transform: translate(0,0) scale(1); } to { transform: translate(30px,25px) scale(1.08); } }
+
+    nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: rgba(5,8,13,0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); }
+    .nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 52px; }
+    .nav-logo { font-family: var(--font-sans); font-weight: 800; font-size: 1.1rem; color: var(--bright); letter-spacing: -0.03em; }
+    .nav-logo sup { font-size: 0.5rem; letter-spacing: 0.1em; color: var(--accent); vertical-align: super; font-weight: 600; text-transform: uppercase; }
+    .nav-right { display: flex; align-items: center; gap: 2rem; }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+    .nav-links a { color: var(--text); text-decoration: none; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; transition: color 0.15s; }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-gh { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.9rem; border: 1px solid var(--border2); border-radius: 4px; color: var(--text2); text-decoration: none; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; transition: all 0.15s; }
+    .nav-gh:hover { border-color: var(--accent); color: var(--accent); }
+
+    .wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+
+    .hero { padding: 140px 0 80px; display: grid; grid-template-columns: 1fr 420px; gap: 4rem; align-items: center; }
+    .hero-tag { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 2rem; }
+    .hero-tag-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.5; transform:scale(0.8); } }
+    .hero h1 { font-family: var(--font-serif); font-size: clamp(2.8rem,5vw,4.2rem); font-weight: 700; color: var(--bright); line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 1.5rem; }
+    .hero h1 em { font-style: italic; font-weight: 300; color: var(--accent); }
+    .hero-desc { font-size: 0.82rem; color: var(--text); line-height: 1.9; max-width: 480px; margin-bottom: 2.5rem; }
+    .hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.65rem 1.3rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; border-radius: 3px; transition: all 0.15s; cursor: pointer; border: none; }
+    .btn-primary { background: var(--accent); color: #000; font-weight: 500; }
+    .btn-primary:hover { background: #33cfff; }
+    .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .hero-visual { position: relative; height: 360px; border: 1px solid var(--border); background: var(--surface); border-radius: 4px; overflow: hidden; }
+    .sim-canvas { width: 100%; height: 100%; }
+    .hero-visual-label { position: absolute; bottom: 1rem; left: 1rem; font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); opacity: 0.6; }
+    .hero-visual-corner { position: absolute; top: 0.75rem; right: 0.75rem; font-size: 0.55rem; letter-spacing: 0.1em; color: var(--accent); opacity: 0.7; }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+    .stats { padding: 2.5rem 0; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); }
+    .stat { padding: 0 2rem; border-right: 1px solid var(--border); }
+    .stat:first-child { padding-left: 0; }
+    .stat:last-child { border-right: none; }
+    .stat-n { font-family: var(--font-sans); font-size: 2.2rem; font-weight: 800; color: var(--bright); line-height: 1; margin-bottom: 0.3rem; letter-spacing: -0.03em; }
+    .stat-n span { color: var(--accent); }
+    .stat-l { font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
+
+    .sec-head { display: flex; align-items: baseline; gap: 1.5rem; margin-bottom: 2.5rem; }
+    .sec-label { font-family: var(--font-sans); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+    .sec-title { font-family: var(--font-serif); font-size: 1.8rem; font-weight: 700; color: var(--bright); letter-spacing: -0.02em; }
+    .sec-line { flex: 1; height: 1px; background: var(--border); }
+
+    .projects { padding: 6rem 0; }
+    .proj-group { margin-bottom: 4rem; }
+    .proj-group-label { font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 1rem; }
+    .proj-group-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .card-dataset { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); background: var(--surface); text-decoration: none; transition: border-color 0.2s, background 0.2s; position: relative; overflow: hidden; }
+    .card-dataset:hover { border-color: var(--accent2); background: var(--surface2); }
+    .card-dataset-body { padding: 2.5rem; border-right: 1px solid var(--border); }
+    .card-dataset-meta { padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between; }
+
+    .models-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; background: var(--border); }
+    .card-model { background: var(--surface); padding: 2rem; text-decoration: none; display: flex; flex-direction: column; transition: background 0.2s; position: relative; }
+    .card-model:hover { background: var(--surface2); }
+    .card-model::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; transform: scaleX(0); transform-origin: left; transition: transform 0.3s ease; }
+    .card-model:nth-child(1)::after { background: var(--accent); }
+    .card-model:nth-child(2)::after { background: var(--accent2); }
+    .card-model:nth-child(3)::after { background: var(--accent3); }
+    .card-model:hover::after { transform: scaleX(1); }
+
+    .card-seq { font-size: 0.6rem; letter-spacing: 0.15em; color: var(--text); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.75rem; }
+    .card-seq-line { width: 20px; height: 1px; background: currentColor; }
+    .card-name { font-family: var(--font-sans); font-size: 1.2rem; font-weight: 800; color: var(--bright); letter-spacing: -0.02em; margin-bottom: 0.3rem; }
+    .card-fullname { font-size: 0.65rem; color: var(--text); margin-bottom: 1rem; font-style: italic; }
+    .card-desc { font-size: 0.78rem; color: var(--text); line-height: 1.8; margin-bottom: 1.5rem; flex: 1; }
+    .card-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .tag { font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.2rem 0.55rem; border: 1px solid var(--border2); color: var(--text); border-radius: 2px; }
+    .tag-a { border-color: rgba(0,194,255,0.3); color: var(--accent); }
+    .tag-b { border-color: rgba(255,107,53,0.3); color: var(--accent2); }
+    .tag-c { border-color: rgba(127,255,110,0.3); color: var(--accent3); }
+    .card-arrow { font-size: 0.7rem; color: var(--text); letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 0.4rem; transition: color 0.15s, gap 0.15s; }
+    .card-dataset:hover .card-arrow, .card-model:hover .card-arrow { color: var(--accent); gap: 0.7rem; }
+
+    .meta-row { margin-bottom: 1.25rem; }
+    .meta-key { font-size: 0.58rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text); margin-bottom: 0.3rem; }
+    .meta-val { font-size: 0.78rem; color: var(--text2); }
+    .meta-val strong { color: var(--accent2); font-weight: 500; }
+
+    .research { padding: 0 0 6rem; }
+    .paper { display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; padding: 1.5rem 0; border-bottom: 1px solid var(--border); text-decoration: none; transition: all 0.15s; }
+    .paper:first-child { border-top: 1px solid var(--border); }
+    .paper:hover { background: var(--surface); margin: 0 -1.5rem; padding: 1.5rem; }
+    .paper-title { font-family: var(--font-serif); font-size: 1rem; color: var(--bright); margin-bottom: 0.35rem; }
+    .paper-meta { font-size: 0.68rem; color: var(--text); }
+    .paper-meta span { color: var(--accent); }
+    .paper-link { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); white-space: nowrap; padding: 0.4rem 0.8rem; border: 1px solid var(--border2); border-radius: 2px; transition: all 0.15s; }
+    .paper:hover .paper-link { border-color: var(--accent); color: var(--accent); }
+
+    .about { padding: 0 0 6rem; }
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; }
+    .about-text h2 { font-family: var(--font-serif); font-size: 2rem; font-weight: 700; color: var(--bright); line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 1.5rem; }
+    .about-text h2 em { font-style: italic; font-weight: 300; color: var(--accent); }
+    .about-text p { font-size: 0.8rem; color: var(--text); line-height: 1.9; margin-bottom: 0.9rem; }
+    .about-cards { display: flex; flex-direction: column; gap: 1px; }
+    .about-card { background: var(--surface); padding: 1.25rem 1.5rem; display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: start; }
+    .about-card-icon { color: var(--accent); font-size: 0.9rem; }
+    .about-card-label { font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text); margin-bottom: 0.3rem; }
+    .about-card-val { font-size: 0.78rem; color: var(--text2); }
+    .about-card-val a { color: var(--text2); text-decoration: none; border-bottom: 1px solid var(--border2); transition: color 0.15s, border-color 0.15s; }
+    .about-card-val a:hover { color: var(--accent); border-color: var(--accent); }
+
+    footer { border-top: 1px solid var(--border); padding: 2rem 0; }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; }
+    .footer-logo { font-family: var(--font-sans); font-weight: 800; font-size: 0.95rem; color: var(--text); letter-spacing: -0.02em; }
+    .footer-logo span { color: var(--accent); }
+    .footer-links { display: flex; gap: 1.5rem; }
+    .footer-links a { font-size: 0.68rem; color: var(--text); text-decoration: none; transition: color 0.15s; }
+    .footer-links a:hover { color: var(--accent); }
+    .footer-copy { font-size: 0.65rem; color: var(--border2); }
+
+    [data-fade] { opacity: 0; transform: translateY(16px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    [data-fade].visible { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-visual { display: none; }
+      .stats-grid { grid-template-columns: repeat(2,1fr); gap: 1.5rem; }
+      .stat { border-right: none; padding: 0; }
+      .models-grid { grid-template-columns: 1fr; }
+      .card-dataset { grid-template-columns: 1fr; }
+      .card-dataset-body { border-right: none; border-bottom: 1px solid var(--border); }
+      .about-grid { grid-template-columns: 1fr; }
+      .footer-inner { flex-direction: column; gap: 1.5rem; text-align: center; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">TherML<sup>research</sup></div>
+    <div class="nav-right">
+      <ul class="nav-links">
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#research">Papers</a></li>
+        <li><a href="#about">About</a></li>
+      </ul>
+      <a class="nav-gh" href="https://github.com/therml-ai" target="_blank">
+        <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.73.083-.73 1.205.085 1.84 1.236 1.84 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.418-1.305.762-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.605-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-left">
+        <div class="hero-tag"><div class="hero-tag-dot"></div> Thermal-Fluids Machine Learning</div>
+        <h1 data-fade>Surrogate models<br/>for <em>boiling</em><br/>and beyond</h1>
+        <p class="hero-desc" data-fade>Open datasets and deep learning models for multiphase thermal-fluids simulation — from nucleation dynamics to real-world inverse inference. Built to close the gap between simulation and experiment.</p>
+        <div class="hero-actions" data-fade>
+          <a href="#projects" class="btn btn-primary">Explore Projects</a>
+          <a href="#research" class="btn btn-ghost">Read Papers</a>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <canvas class="sim-canvas" id="simCanvas"></canvas>
+        <div class="hero-visual-label">Boiling simulation — synthetic</div>
+        <div class="hero-visual-corner">TherML / viz</div>
+      </div>
+    </section>
+  </div>
+
+  <hr class="divider" />
+
+  <div class="wrap">
+    <div class="stats" data-fade>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-n">1<span>B+</span></div><div class="stat-l">Simulation data points</div></div>
+        <div class="stat"><div class="stat-n">4</div><div class="stat-l">Open repositories</div></div>
+        <div class="stat"><div class="stat-n">3<span>+</span></div><div class="stat-l">Peer-reviewed papers</div></div>
+        <div class="stat"><div class="stat-n">∞</div><div class="stat-l">Physics still to learn</div></div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <section class="projects" id="projects">
+    <div class="wrap">
+      <div class="sec-head" data-fade>
+        <div class="sec-label">Projects</div>
+        <div class="sec-title">Datasets &amp; Models</div>
+        <div class="sec-line"></div>
+      </div>
+
+      <!-- Datasets -->
+      <div class="proj-group" data-fade>
+        <div class="proj-group-label">Datasets</div>
+        <a class="card-dataset" href="https://github.com/therml-ai/bubbleml" target="_blank">
+          <div class="card-dataset-body">
+            <div class="card-seq"><div class="card-seq-line"></div> 01 · Dataset</div>
+            <div class="card-name">BubbleML</div>
+            <div class="card-fullname">Multi-Physics Boiling Dataset &amp; Benchmarks</div>
+            <div class="card-desc">A large-scale dataset of high-fidelity boiling simulations spanning pool and flow boiling regimes under varied boundary conditions. The canonical benchmark for scientific machine learning in thermal-fluids — covering velocity, temperature, and phase-indicator fields at scale.</div>
+            <div class="card-tags">
+              <span class="tag tag-b">Dataset</span>
+              <span class="tag">Pool Boiling</span>
+              <span class="tag">Flow Boiling</span>
+              <span class="tag">Benchmark</span>
+              <span class="tag">SciML</span>
+            </div>
+            <div class="card-arrow">View repository →</div>
+          </div>
+          <div class="card-dataset-meta">
+            <div>
+              <div class="meta-row"><div class="meta-key">Scope</div><div class="meta-val">Pool boiling · Flow boiling · Subcooled &amp; saturated regimes</div></div>
+              <div class="meta-row"><div class="meta-key">Fields</div><div class="meta-val">Velocity · Temperature · Phase</div></div>
+              <div class="meta-row"><div class="meta-key">Purpose</div><div class="meta-val">SciML benchmarking · Surrogate modeling · Foundations of foundation models of science</div></div>
+              <div class="meta-row"><div class="meta-key">Status</div><div class="meta-val"><strong>Public release</strong> · MIT License</div></div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- Models -->
+      <div class="proj-group" data-fade>
+        <div class="proj-group-label">Models — forward &amp; inverse dynamics</div>
+        <div class="models-grid">
+
+          <a class="card-model" href="https://github.com/therml-ai/bubbleformer" target="_blank">
+            <div class="card-seq"><div class="card-seq-line"></div> 02 · Forward model</div>
+            <div class="card-name">Bubbleformer</div>
+            <div class="card-fullname">Transformer surrogate for boiling dynamics</div>
+            <div class="card-desc">A transformer-based surrogate for forecasting boiling heat transfer. Focuses on nucleation — capturing where and when bubbles form, grow, and detach from heated surfaces. Learns spatiotemporal representations of the full boiling process from BubbleML enabling automonous forecasting.</div>
+            <div class="card-tags">
+              <span class="tag tag-a">Transformer</span>
+              <span class="tag">Nucleation</span>
+              <span class="tag">Forward</span>
+            </div>
+            <div style="flex:1"></div>
+            <div class="card-arrow">View repository →</div>
+          </a>
+
+          <a class="card-model" href="https://github.com/therml-ai/nucleus" target="_blank">
+            <div class="card-seq"><div class="card-seq-line"></div> 03 · Forward model</div>
+            <div class="card-name">Nucleus</div>
+            <div class="card-fullname">Generalist surrogate across regimes &amp; fluids</div>
+            <div class="card-desc">A step toward a thermal-fluids foundation model. Nucleus generalizes forward pool boiling dynamics across saturated and subcooled regimes and multiple working fluids — one model that learns shared physical structure rather than specializing to a single condition.</div>
+            <div class="card-tags">
+              <span class="tag tag-a">Foundation model</span>
+              <span class="tag">Multi-fluid</span>
+              <span class="tag">Subcooled</span>
+            </div>
+            <div style="flex:1"></div>
+            <div class="card-arrow">View repository →</div>
+          </a>
+
+          <a class="card-model" href="https://github.com/therml-ai" target="_blank">
+            <div class="card-seq"><div class="card-seq-line"></div> 04 · Inverse model</div>
+            <div class="card-name">HB-ARFM</div>
+            <div class="card-fullname">History-Bootstrapped Autoregressive Flow Matching</div>
+            <div class="card-desc">Predicts hidden spatiotemporal dynamics from images alone — no simulation state required. Bridges the sim-to-real gap by inferring latent thermal and flow field directly from experimental images, making real-world surrogate deployment tractable.</div>
+            <div class="card-tags">
+              <span class="tag tag-c">Inverse problem</span>
+              <span class="tag">Flow matching</span>
+              <span class="tag">Sim-to-real</span>
+            </div>
+            <div style="flex:1"></div>
+            <div class="card-arrow">View repository →</div>
+          </a>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <section class="research" id="research">
+    <div class="wrap">
+      <div class="sec-head" data-fade style="margin-top:5rem">
+        <div class="sec-label">Research</div>
+        <div class="sec-title">Publications</div>
+        <div class="sec-line"></div>
+      </div>
+      <div data-fade>
+        <a class="paper" href="#" target="_blank">
+          <div><div class="paper-title">BubbleML: A Multi-Physics Dataset and Benchmarks for Machine Learning</div><div class="paper-meta">BubbleML · <span>NeurIPS 2023 Spotlight </span> Hassan and Feeney et al</div></div>
+          <div class="paper-link">arXiv ↗</div>
+        </a>
+        <a class="paper" href="#" target="_blank">
+          <div><div class="paper-title">Bubbleformer: Forecasting Boiling with Transformers</div><div class="paper-meta">Bubbleformer · <span> NeurIPS 2025 Spotlight </span> Hassan et al</div></div>
+          <div class="paper-link">arXiv ↗</div>
+        </a>
+        <a class="paper" href="#" target="_blank">
+          <div><div class="paper-title">NUCLEUS:  A Unified Model of Boiling with Mixture of Experts</div><div class="paper-meta">NUCLEUS · <span> under review </span> Feeney et al</div></div>
+          <div class="paper-link">arXiv ↗</div>
+        </a>
+        <a class="paper" href="#" target="_blank">
+          <div><div class="paper-title">HB-ARFM: History-Bootstrapped Flow Matching for Inverse Boiling Reconstruction</div><div class="paper-meta">HB-ARFM · <span> under review</span>Zou et al</div></div>
+          <div class="paper-link">arXiv ↗</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <section class="about" id="about">
+    <div class="wrap">
+      <div class="sec-head" data-fade style="margin-top:5rem">
+        <div class="sec-label">About</div>
+        <div class="sec-title">The Project</div>
+        <div class="sec-line"></div>
+      </div>
+      <div class="about-grid" data-fade>
+        <div class="about-text">
+          <h2>Machine learning for the <em>physics of heat</em></h2>
+          <p>TherML builds scientific machine learning tools for thermal-fluids problems, with a focus on boiling, multiphase flow, and heat transfer. Our work spans the full stack: high-fidelity simulation datasets, task-specific surrogate models, and generalist architectures that learn across physical regimes.</p>
+          <p>A central goal is closing the sim-to-real gap — making models trained on simulation data useful for real experimental and industrial settings. HB-ARFM is our first concrete step in that direction.</p>
+          <p>All code and data are open source. We believe open science accelerates the field and builds the credibility that matters in both academia and industry.</p>
+        </div>
+        <div class="about-cards">
+          <div class="about-card"><div class="about-card-icon">⬡</div><div><div class="about-card-label">GitHub</div><div class="about-card-val"><a href="https://github.com/therml-ai" target="_blank">github.com/therml-ai</a></div></div></div>
+          <!--<div class="about-card"><div class="about-card-icon">⬡</div><div><div class="about-card-label">Website</div><div class="about-card-val"><a href="https://therml.org" target="_blank">therml.org</a></div></div></div>-->
+          <div class="about-card"><div class="about-card-icon">⬡</div><div><div class="about-card-label">Roots</div><div class="about-card-val"><a href="https://hpcforge.eng.uci.edu" target="_blank">HPCForge Lab · UC Irvine</a></div></div></div>
+          <div class="about-card"><div class="about-card-icon">⬡</div><div><div class="about-card-label">Contact</div><div class="about-card-val"><a href="mailto:amowli@uci.edu">amowli@uci.edu</a></div></div></div>
+          <div class="about-card"><div class="about-card-icon">⬡</div><div><div class="about-card-label">License</div><div class="about-card-val">Open source — MIT / CC-BY</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-inner">
+      <div class="footer-logo">Ther<span>ML</span></div>
+      <div class="footer-links">
+        <a href="https://github.com/therml-ai" target="_blank">GitHub</a>
+        <a href="https://hpcforge.eng.uci.edu" target="_blank">HPCForge</a>
+        <a href="mailto:amowli@uci.edu">Contact</a>
+      </div>
+      <div class="footer-copy">© 2026 TherML </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Scroll fade-in
+  const fades = document.querySelectorAll('[data-fade]');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.1 });
+  fades.forEach(el => {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight) el.classList.add('visible');
+    else obs.observe(el);
+  });
+
+  // Boiling canvas
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, bubbles = [];
+  function resize() { W = canvas.width = canvas.offsetWidth; H = canvas.height = canvas.offsetHeight; }
+  function makeBubble() {
+    return { x: Math.random()*W, y: H+10, r: 3+Math.random()*18, vx: (Math.random()-0.5)*0.4, vy: -(0.6+Math.random()*1.2), alpha: 0.6+Math.random()*0.4, hue: 180+Math.random()*40 };
+  }
+  function tick() {
+    ctx.clearRect(0,0,W,H);
+    // Grid
+    ctx.strokeStyle='rgba(0,194,255,0.04)'; ctx.lineWidth=1;
+    for(let x=0;x<W;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    // Heat gradient
+    const g=ctx.createLinearGradient(0,H,0,0);
+    g.addColorStop(0,'rgba(255,107,53,0.18)'); g.addColorStop(0.3,'rgba(255,107,53,0.06)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // Bubbles
+    if(Math.random()<0.12) bubbles.push(makeBubble());
+    bubbles=bubbles.filter(b=>b.y+b.r>0&&b.alpha>0.05);
+    bubbles.forEach(b=>{
+      b.x+=b.vx; b.y+=b.vy; b.alpha*=0.998; b.x+=Math.sin(b.y*0.05)*0.3;
+      const bg=ctx.createRadialGradient(b.x-b.r*0.3,b.y-b.r*0.3,0,b.x,b.y,b.r);
+      bg.addColorStop(0,`hsla(${b.hue},100%,90%,${b.alpha*0.6})`);
+      bg.addColorStop(0.5,`hsla(${b.hue},80%,60%,${b.alpha*0.15})`);
+      bg.addColorStop(1,`hsla(${b.hue},80%,60%,0)`);
+      ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+      ctx.fillStyle=bg; ctx.fill();
+      ctx.strokeStyle=`hsla(${b.hue},100%,80%,${b.alpha*0.5})`; ctx.lineWidth=0.8; ctx.stroke();
+    });
+    requestAnimationFrame(tick);
+  }
+  resize(); window.addEventListener('resize',resize);
+  for(let i=0;i<20;i++){const b=makeBubble();b.y=Math.random()*H;bubbles.push(b);}
+  tick();
+</script>
+</body>
+</html>
